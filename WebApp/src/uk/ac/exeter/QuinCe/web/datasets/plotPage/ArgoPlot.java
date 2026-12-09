@@ -49,7 +49,7 @@ public class ArgoPlot extends Plot {
   @Override
   protected Double scaleYValue(Double yValue) {
     // Depths are displayed as negative in plots.
-    return yValue * -1D;
+    return null == yValue ? null : yValue * -1D;
   }
 
   /**
@@ -117,8 +117,9 @@ public class ArgoPlot extends Plot {
     // TreeMap<Coordinate, PlotPageTableValue> y2Values = getY2Values();
 
     // Re-sort the y values by their ascending entry value.
-    LinkedHashMap<Coordinate, PlotPageTableValue> sortedYValues = sortValues(
-      yValues);
+    Map<Coordinate, PlotPageTableValue> sortedYValues = yValues;
+    // LinkedHashMap<Coordinate, PlotPageTableValue> sortedYValues = sortValues(
+    // yValues);
 
     plotValues = new LinkedHashSet<>();
 

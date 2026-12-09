@@ -64,7 +64,7 @@ public class ArgoCoordinate extends Coordinate {
    * Argo data.
    * </p>
    */
-  private double pres;
+  private Double pres;
 
   /**
    * The filename of the Argo profile netCDF file from which this Coordinate was
@@ -102,7 +102,7 @@ public class ArgoCoordinate extends Coordinate {
    *           If the provided Coordinate details are invalid.
    */
   public ArgoCoordinate(long id, long datasetId, int cycleNumber, int nProf,
-    char direction, int nLevel, double pres, String sourceFile,
+    char direction, int nLevel, Double pres, String sourceFile,
     LocalDateTime timestamp) throws CoordinateException {
 
     super(id, datasetId, timestamp);
@@ -139,7 +139,7 @@ public class ArgoCoordinate extends Coordinate {
    *           If the provided Coordinate details are invalid.
    */
   public ArgoCoordinate(long datasetId, int cycleNumber, int nProf,
-    char direction, int nLevel, double pres, String sourceFile,
+    char direction, int nLevel, Double pres, String sourceFile,
     LocalDateTime timestamp) throws CoordinateException {
 
     super(DatabaseUtils.NO_DATABASE_RECORD, datasetId, timestamp);
@@ -262,7 +262,7 @@ public class ArgoCoordinate extends Coordinate {
    *
    * @return The pressure.
    */
-  public double getPres() {
+  public Double getPres() {
     return pres;
   }
 

@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
+import org.apache.commons.lang3.StringUtils;
+
 import uk.ac.exeter.QuinCe.data.Dataset.ArgoCoordinate;
 import uk.ac.exeter.QuinCe.data.Dataset.ArgoDataSet;
 import uk.ac.exeter.QuinCe.data.Dataset.DataSet;
@@ -124,7 +126,12 @@ public class ArgoDataSetExtractor extends DataSetExtractor {
             }
 
             int level = Integer.parseInt(line.get(levelColumn));
-            double pressure = Double.parseDouble(line.get(pressureColumn));
+            Double pressure = null;
+
+            if (!StringUtils.isEmpty(line.get(pressureColumn))) {
+              pressure = Double.parseDouble(line.get(pressureColumn));
+            }
+
             String sourceFile = line.get(sourceFileColumn);
 
             ArgoCoordinate coordinate = new ArgoCoordinate(dataSet.getId(),

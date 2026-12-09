@@ -50,7 +50,7 @@ public class MathUtils {
   public static Double nullableParseDouble(String value) {
     Double result = null;
 
-    if (null != value && value.trim().length() > 0) {
+    if (null != value && !value.equals("null") && value.trim().length() > 0) {
       result = Double.parseDouble(value);
     }
 

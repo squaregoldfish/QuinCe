@@ -236,7 +236,12 @@ public class CoordinateDB {
           stmt.setLong(4, coord.getNProf());
           stmt.setString(5, String.valueOf(coord.getDirection()));
           stmt.setLong(6, coord.getNLevel());
-          stmt.setDouble(7, coord.getPres());
+
+          if (null == coord.getPres()) {
+            stmt.setNull(7, Types.FLOAT);
+          } else {
+            stmt.setDouble(7, coord.getPres());
+          }
           stmt.setString(8, coord.getSourceFile());
 
           stmt.execute();
@@ -456,9 +461,15 @@ public class CoordinateDB {
         timestamp = DateTimeUtils.longToDate(millis);
       }
 
+      Double pres = null;
+      double presValue = record.getDouble(13);
+      if (!record.wasNull()) {
+        pres = presValue;
+      }
+
       result = new ArgoCoordinate(coordinateId, datasetId, record.getInt(9),
         record.getInt(10), record.getString(11).charAt(0), record.getInt(12),
-        record.getDouble(13), record.getString(14), timestamp);
+        pres, record.getString(14), timestamp);
 
       break;
     }

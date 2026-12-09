@@ -68,7 +68,7 @@ cur.execute("""CREATE TABLE coordinates (
     "profile_number" INTEGER NOT NULL,
 	"direction" TEXT NOT NULL,
     "profile_sequence" INTEGER NOT NULL,
-	"pressure" REAL NOT NULL,
+	"pressure" REAL,
 	"timestamp" INTEGER,
 	"longitude" REAL,
 	"latitude" REAL,
@@ -91,37 +91,29 @@ for file in tqdm(d_files, desc='Extracting coordinates', disable=not(args.displa
     
     # Cycle through profile numbers to get each profile in turn
     for profile in range(profile_count):
-        cycle_number = nc.variables['CYCLE_NUMBER'][profile]
+        cycle_number = int(nc.variables['CYCLE_NUMBER'][profile])
         profile_number = profile + 1
         direction = nc.variables['DIRECTION'][profile].tobytes().decode('utf-8')
 
         # Extract the timestamp
-        timestamp = None
         juld = nc.variables['JULD'][profile]
-        if not ma.is_masked(juld):
-            timestamp = reference_time + timedelta(days=float(juld))
+        timestamp = reference_time + timedelta(days=float(juld))
 
         # Position
-        lon = nc.variables['LONGITUDE'][profile]
-        if ma.is_masked(lon):
-            lon = None
-
-        lat = nc.variables['LATITUDE'][profile]
-        if ma.is_masked(lat):
-            lat = None
+        lon = float(nc.variables['LONGITUDE'][profile])
+        lat = float(nc.variables['LATITUDE'][profile])
 
         # Now extract all the pressures and add records to the coordinates table
         profile_sequence = 0
         for pres in nc.variables['PRES'][profile,:]:
             profile_sequence += 1
 
-            if not ma.is_masked(pres):
-                cur.execute(f"""
-                    INSERT INTO coordinates
-                    (cycle_number, profile_number, direction, profile_sequence, pressure, timestamp, longitude, latitude, source_file)
-                    VALUES
-                    ({cycle_number}, {profile_number}, '{direction}', {profile_sequence}, {pres}, {int(timestamp.timestamp())}, {lon}, {lat}, '{filename}')""")
-                db.commit()
+            cur.execute(f"""
+                INSERT INTO coordinates
+                (cycle_number, profile_number, direction, profile_sequence, pressure, timestamp, longitude, latitude, source_file)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (cycle_number, profile_number, direction, profile_sequence, float(pres) if not ma.is_masked(pres) else None, int(timestamp.timestamp()), lon, lat, filename))
+            db.commit()
     
     nc.close()
 
@@ -167,7 +159,8 @@ for file in tqdm(d_files, desc='Extract D-file data', disable=not(args.display_p
 
     nc.close()
 
-print(f'Skipped {skipped_count} invalid coordinates')
+if skipped_count > 0:
+    print(f'Skipped {skipped_count} invalid coordinates')
 
 # Add data from BD files
 bd_files_pattern = f'BD{args.deployment_id}_*.nc'
@@ -202,10 +195,12 @@ for file in tqdm(bd_files, desc='Extract BD-file data', disable=not(args.display
 
     nc.close()
 
-print(f'Skipped {skipped_count} invalid coordinates')
+if skipped_count > 0:
+    print(f'Skipped {skipped_count} invalid coordinates')
 
 
 # Generate output
+print('Writing output...')
 
 # Get the coordinates
 output = pd.read_sql_query("""SELECT id AS COORD_ID, cycle_number AS CYCLE_NUMBER, profile_number AS NPROF,
@@ -214,7 +209,7 @@ output = pd.read_sql_query("""SELECT id AS COORD_ID, cycle_number AS CYCLE_NUMBE
     ORDER BY CYCLE_NUMBER, DIRECTION, NPROF, NLEVEL""", db, index_col='COORD_ID')
 
 # Now we go through the variables
-for var in tqdm(d_file_variables + bd_file_variables, desc='Writing output', disable=not(args.display_progress)):
+for var in d_file_variables + bd_file_variables:
     var_df = pd.read_sql_query(f"SELECT coordinate, value as {var}, qc as {var}_QC FROM data_values WHERE variable = ?", db,
                               params=[var], index_col='coordinate')
 
