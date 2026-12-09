@@ -8,6 +8,10 @@ import pandas as pd
 import re
 import shutil
 import sys
+import tqdm
+import warnings
+
+warnings.filterwarnings("ignore")
 
 # Result codes for check_argo_dir function
 ARGO_DIR_CHECK_DOES_NOT_EXIST = -3
@@ -146,9 +150,6 @@ def copy_cycle_files(args, cycle_number):
         shutil.copy(os.path.join(args.original_dir, 'profiles', f), os.path.join(args.output_dir, 'profiles', f))
 
 def load_datasets(profile, dir, cycle_number, direction):
-
-    print(f'Loading {cycle_number} {direction}')
-
     if direction == 'D':
         file_spec = f'*_{cycle_number:03d}D.nc'
     else:
@@ -245,7 +246,7 @@ current_datasets = {}
 # Load the QuinCe file and process it line by line
 quince_data = pd.read_csv(args.quince_file)
 
-for (index, quince_row) in quince_data.iterrows():
+for (index, quince_row) in tqdm.tqdm(quince_data.iterrows(), total=len(quince_data)):
     row_cycle_number = int(quince_row['CYCLE_NUMBER'])
 
     change_datasets = False
