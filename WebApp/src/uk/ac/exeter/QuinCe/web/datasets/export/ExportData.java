@@ -1,7 +1,6 @@
 package uk.ac.exeter.QuinCe.web.datasets.export;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -80,7 +79,7 @@ public class ExportData {
    * The Row IDs for the dataset. These are the database IDs of the Coordinate
    * objects.
    */
-  private TreeMap<Long, Coordinate> coordinates = new TreeMap<Long, Coordinate>();
+  private TreeSet<Coordinate> coordinates = new TreeSet<Coordinate>();
 
   /**
    * The filtered measurements from the source data.
@@ -203,10 +202,10 @@ public class ExportData {
      *
      * Row IDs are the database IDs of the Coordinate objects in the dataset.
      *
-     * If !measurementsOnly, this will be all the Coordinates of all used
-     * SensorValues.
+     * If !measurementsOnly, this will be all the Coordinates of all
+     * Measurements and used SensorValues.
      *
-     * If measurementsOnly, we only want the Coordinates of actual Measurements.
+     * If measurementsOnly, we only want the Coordinates of actual Measurements
      *
      * Finally, this approach can pull in rows that we don't want to export,
      * e.g. the supporting sensor values for a Measurement will include
@@ -214,19 +213,16 @@ public class ExportData {
      * them. To remove these, we discard any acquired Coordinates that were not
      * in the original sourceData.
      */
-
-    Collection<Coordinate> selectedCoordinates;
-
-    if (exportOption.measurementsOnly()) {
-      selectedCoordinates = measurements.keySet();
-    } else {
-      selectedCoordinates = sensorValues.getCoordinates();
+    HashSet<Coordinate> selectedCoordinates = new HashSet<Coordinate>();
+    selectedCoordinates.addAll(measurements.keySet());
+    if (!exportOption.measurementsOnly()) {
+      selectedCoordinates.addAll(sensorValues.getCoordinates());
     }
 
     HashSet<Long> sourceRowIDs = new HashSet<Long>(sourceData.getRowIDs());
     selectedCoordinates.forEach(c -> {
       if (sourceRowIDs.contains(c.getId())) {
-        coordinates.put(c.getId(), c);
+        coordinates.add(c);
       }
     });
 
@@ -235,9 +231,7 @@ public class ExportData {
      * a column entry for all diagnostic sensors, even if there's no associated
      * data.
      */
-    if (exportOption.includeRawSensors())
-
-    {
+    if (exportOption.includeRawSensors()) {
       sourceData.getInstrument().getSensorAssignments().getDiagnosticColumnIds()
         .forEach(id -> sensorValues.addOptionalColumn(id));
     }
@@ -307,14 +301,13 @@ public class ExportData {
 
     headingsWithProperties.put(ManualQCData.MEASUREMENTVALUES_FIELD_GROUP,
       new ArrayList<PlotPageColumnHeading>(measurementValuesHeadings));
-
   }
 
   public LinkedHashMap<String, List<PlotPageColumnHeading>> getColumnHeadings() {
     return headingsWithProperties;
   }
 
-  public PlotPageTableValue getColumnValue(long rowId, long columnId)
+  public PlotPageTableValue getColumnValue(Coordinate coordinate, long columnId)
     throws PlotPageDataException {
 
     // TODO Replace this with something more generic. See issue #1845
@@ -322,8 +315,8 @@ public class ExportData {
 
     // The time is just the time
     if (columnId == FileDefinition.TIME_COLUMN_ID) {
-      TimeCoordinate coordinate = (TimeCoordinate) coordinates.get(rowId);
-      coordinate.setFormatter(exportOption.getTimestampFormatter());
+      TimeCoordinate castCoordinate = (TimeCoordinate) coordinate;
+      castCoordinate.setFormatter(exportOption.getTimestampFormatter());
       value = new SimplePlotPageTableValue(coordinate,
         sensorValues.getFlagScheme());
     } else if (columnId == FIXED_LON_ID) {
@@ -333,7 +326,7 @@ public class ExportData {
     } else if (columnId == FIXED_DEPTH_ID) {
       value = depthValue;
     } else {
-      value = sourceData.getColumnValue(rowId, columnId);
+      value = sourceData.getColumnValue(coordinate.getId(), columnId);
     }
 
     return value;
@@ -404,14 +397,12 @@ public class ExportData {
     }
   }
 
-  public boolean contains(long rowId, boolean includeSensorValues) {
+  public boolean contains(Coordinate coordinate, boolean includeSensorValues) {
 
-    boolean containsMeasurement = !(null == measurements
-      .get(coordinates.get(rowId)));
+    boolean containsMeasurement = !(null == measurements.get(coordinate));
     boolean result;
     if (includeSensorValues) {
-      result = containsMeasurement
-        || sensorValues.contains(coordinates.get(rowId));
+      result = containsMeasurement || sensorValues.contains(coordinate);
     } else {
       result = containsMeasurement;
     }
@@ -419,8 +410,8 @@ public class ExportData {
     return result;
   }
 
-  public Set<Long> getRowIDs() {
-    return coordinates.keySet();
+  public Set<Coordinate> getCoordinates() {
+    return coordinates;
   }
 
   public DatasetSensorValues getSensorValues() {
@@ -433,7 +424,7 @@ public class ExportData {
     sourceData.destroy();
   }
 
-  public Measurement getMeasurement(long rowId) {
-    return measurements.get(coordinates.get(rowId));
+  public Measurement getMeasurement(Coordinate coordinate) {
+    return measurements.get(coordinate);
   }
 }
